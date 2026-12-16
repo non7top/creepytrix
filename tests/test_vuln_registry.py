@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """Tests for the vul_dev RSS parser and the data-driven module check."""
 
+import io
 import json
 import os
 import sys
@@ -185,6 +186,27 @@ class TestMainFallback(unittest.TestCase):
         self.assertTrue(mock_write.called)
         written_mods = mock_write.call_args[0][0]
         self.assertTrue(any(m['code'] == 'page.mod' for m in written_mods))
+
+    @patch('update_vuln_registry.write_registry')
+    @patch('update_vuln_registry.collect_pages')
+    @patch('update_vuln_registry.fetch')
+    def test_rss_404_emits_annotation_and_summary(self, mock_fetch, mock_collect, _mock_write):
+        mock_fetch.side_effect = urllib.error.HTTPError(
+            'https://www.1c-bitrix.ru/vul_dev/rss/', 404, 'Not Found', {}, None)
+        mock_collect.return_value = ([{'code': 'page.mod', 'fixed': '1.0.0'}], [])
+        with tempfile.TemporaryDirectory() as d:
+            summary = os.path.join(d, 'summary.md')
+            out = io.StringIO()
+            with patch.dict(os.environ, {'GITHUB_STEP_SUMMARY': summary}), \
+                    patch('sys.stdout', out), patch('sys.stderr', io.StringIO()):
+                self.assertEqual(upd.main(['update_vuln_registry.py']), 0)
+            with open(summary, encoding='utf-8') as f:
+                summary_text = f.read()
+        lines = [ln for ln in out.getvalue().splitlines()
+                 if ln.startswith('::warning title=vul_dev RSS feed unavailable::')]
+        self.assertEqual(len(lines), 1)
+        self.assertIn('404', lines[0])
+        self.assertIn('RSS feed unavailable', summary_text)
 
     @patch('update_vuln_registry.collect_pages')
     @patch('update_vuln_registry.fetch')

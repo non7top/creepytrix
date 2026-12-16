@@ -225,6 +225,26 @@ def report_unmatched(unmatched, manual_mods):
     return gaps
 
 
+def warn_feed_unavailable(url, err):
+    """Surface a dead RSS feed as a GitHub Actions annotation and run-summary
+    note; the sync keeps going on the HTML grid, so a bare stderr line would
+    go unnoticed."""
+    msg = f"could not fetch RSS feed ({url}): {err}"
+    print(f"Warning: {msg}", file=sys.stderr)
+    print('::warning title=vul_dev RSS feed unavailable::'
+          + ' '.join(msg.split()) + ' -- falling back to the HTML grid')
+    summary = os.environ.get('GITHUB_STEP_SUMMARY')
+    if summary:
+        try:
+            with open(summary, 'a', encoding='utf-8') as f:
+                f.write('### ⚠️ vul_dev RSS feed unavailable\n\n'
+                        f"`{url}`: {err}\n\n"
+                        'Registry was built from the HTML grid and the manual '
+                        'supplement; `data/vul_dev_rss.xml` was not refreshed.\n')
+        except OSError:
+            pass
+
+
 def parse(xml_bytes: bytes):
     if not xml_bytes:
         return []
@@ -355,7 +375,7 @@ def main(argv):
             xml_bytes = fetch(RSS_URL)
             fresh_xml = True
         except Exception as e:
-            print(f"Warning: could not fetch RSS feed ({RSS_URL}): {e}", file=sys.stderr)
+            warn_feed_unavailable(RSS_URL, e)
             if os.path.isfile(RSS_SNAPSHOT):
                 try:
                     with open(RSS_SNAPSHOT, 'rb') as f:
