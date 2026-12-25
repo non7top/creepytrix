@@ -4,7 +4,7 @@
 
 # HTTP Requests
 requests>=2.34.2
-urllib3>=2.8.0
+urllib3>=2.8.1
 
 # Data Processing
 dataclasses>=0.6; python_version < "3.7"
@@ -28,13 +28,13 @@ colorama>=0.4.6; platform_system == "Windows"
 jsonschema>=4.26.0
 
 # Regex
-regex>=2026.12.2
+regex>=2026.12.10
 
 # URL Parsing
 yarl>=1.25.1
 
 # Progress Bars (optional)
-tqdm>=4.70.1
+tqdm>=4.70.2
 
 # CLI Arguments
 argparse>=1.4.0
@@ -47,7 +47,7 @@ python-dateutil>=4.0.0
 
 # String Matching
 fuzzywuzzy>=0.18.0
-python-Levenshtein>=0.27.5
+python-Levenshtein>=0.28.0
 
 # Encoding Detection
 chardet>=7.7.0
